@@ -82,10 +82,6 @@ Locally, the app creates the database and container if they do not exist. In pro
 
 For Azure App Service, enable Managed Identity, set COSMOS_ENDPOINT and APP_ENV=production in application settings, and use a Key Vault reference for SECRET_KEY. Configure the startup command to run Gunicorn.
 
-## Cloud security baseline
-
-See [CLOUD_SECURITY.md](CLOUD_SECURITY.md) for the deployment security checklist and the responsibility boundaries between application code and Azure configuration.
-
 ## Important notes
 
 - .env is ignored by Git. Commit only .env.example with placeholders.
