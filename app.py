@@ -61,12 +61,24 @@ def connect_to_cosmos():
         log.warning("Cosmos DB is not configured; set DB_URL or COSMOS_ENDPOINT.")
         return None
 
-    database = client.create_database_if_not_exists(id=DATABASE_NAME)
-    cosmos_container = database.create_container_if_not_exists(
-        id=CONTAINER_NAME,
-        partition_key=PartitionKey(path="/id"),
-    )
-    log.info("Cosmos DB database and container are ready.")
+    # Provisioning is convenient locally, but production should use pre-created
+    # resources so the runtime identity does not need resource-creation permissions.
+    provision_resources = os.getenv(
+        "COSMOS_PROVISION_RESOURCES",
+        "false" if IS_PRODUCTION else "true",
+    ).lower() == "true"
+
+    if provision_resources:
+        database = client.create_database_if_not_exists(id=DATABASE_NAME)
+        cosmos_container = database.create_container_if_not_exists(
+            id=CONTAINER_NAME,
+            partition_key=PartitionKey(path="/id"),
+        )
+    else:
+        database = client.get_database_client(DATABASE_NAME)
+        cosmos_container = database.get_container_client(CONTAINER_NAME)
+
+    log.info("Cosmos DB database and container clients are ready.")
     return cosmos_container
 
 
