@@ -1,24 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FullStack</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-
 <body>
-    <!-- Main Page -->
     <main class="page">
-
-        <!-- Page Title -->
         <div class="page-header">
             <h1>User Management</h1>
             <p>Connected to Azure Cosmos DB &mdash; <strong>cloudDB</strong> &rsaquo; <strong>users</strong></p>
         </div>
 
-        <!-- Flash Messages -->
         {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
         <ul class="flash-list">
@@ -29,56 +23,45 @@
         {% endif %}
         {% endwith %}
 
-        <!-- Add User Card -->
         <div class="card">
             <div class="card-header">Add New User</div>
-            <form action="/save" method="post" class="add-form">
-                <input type="text" name="name" placeholder="Enter user name…" required autocomplete="off">
+            <form action="{{ url_for('save') }}" method="post" class="add-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="text" name="name" placeholder="Enter user name…" required maxlength="100" autocomplete="off">
                 <button type="submit" class="btn btn-primary">+ Add User</button>
             </form>
         </div>
 
-        <!-- Users Table Card -->
         <div class="card">
             <div class="card-header">All Users ({{ users | length }})</div>
             <div class="table-wrap">
                 <table>
-                    <thead>
-                        <tr>
-                            <th>Sr. No.</th>
-                            <th>Name</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
+                    <thead><tr><th>Sr. No.</th><th>Name</th><th>Actions</th></tr></thead>
                     <tbody>
                         {% for user in users %}
                         <tr>
-                            <td style="text-align:center; font-weight:600; color:var(--text-muted);">{{ loop.index }}
-                            </td>
+                            <td style="text-align:center; font-weight:600; color:var(--text-muted);">{{ loop.index }}</td>
                             <td>
-                                <form action="/update/{{ user[0] }}" method="post" class="update-row">
-                                    <input type="text" name="name" value="{{ user[1] }}" required autocomplete="off">
+                                <form action="{{ url_for('update', id=user[0]) }}" method="post" class="update-row">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="text" name="name" value="{{ user[1] }}" required maxlength="100" autocomplete="off">
                                     <button type="submit" class="btn btn-success">Update</button>
                                 </form>
                             </td>
                             <td class="action-cell">
-                                <form action="/delete/{{ user[0] }}" method="post"
-                                    onsubmit="return confirm('Delete user \'{{ user[1] }}\'?');">
+                                <form action="{{ url_for('delete', id=user[0]) }}" method="post" onsubmit="return confirm('Delete this user?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <button type="submit" class="btn btn-danger">Delete</button>
                                 </form>
                             </td>
                         </tr>
                         {% else %}
-                        <tr class="empty-row">
-                            <td colspan="3">No users found. Add one above to get started.</td>
-                        </tr>
+                        <tr class="empty-row"><td colspan="3">No users found. Add one above to get started.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
         </div>
-
     </main>
 </body>
-
 </html>
