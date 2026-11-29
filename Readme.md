@@ -1,68 +1,95 @@
 # Azure Full Stack App
 
-A full-stack CRUD application built with **Flask** and **Azure Cosmos DB (NoSQL API)**, deployed on an **Azure Virtual Machine**.
+A Flask CRUD application backed by Azure Cosmos DB (NoSQL API), designed to run locally or on an Azure Virtual Machine.
 
----
+This repository demonstrates practical cloud-security fundamentals: Managed Identity, secret handling, CSRF protection, secure HTTP headers, production serving, and least-privilege database access.
 
-## Tech Stack
+## Tech stack
 
-- **Backend** — Python / Flask
-- **Database** — Azure Cosmos DB (NoSQL / SQL API)
-- **Server** — Azure VM (Ubuntu)
+- Python / Flask
+- Azure Cosmos DB for NoSQL
+- Azure Managed Identity (DefaultAzureCredential)
+- Gunicorn (production WSGI server)
+- Flask-WTF (CSRF protection)
 
----
+## Run locally
 
-## Connecting to Azure Cosmos DB
+1. Create and activate a virtual environment.
+2. Install dependencies:
 
-### 1. Create a Cosmos DB Account
+   ```bash
+   python -m venv .venv
+   source .venv/bin/activate  # Windows: .venv\Scripts\activate
+   pip install -r requirements.txt
+   ```
 
-1. Go to [portal.azure.com](https://portal.azure.com)
-2. Search for **Azure Cosmos DB** → **Create**
-3. Select API: **Azure Cosmos DB for NoSQL**
-4. Choose your subscription and resource group
-5. Give it an account name and click **Review + Create**
+3. Copy the example environment file and add your local Cosmos DB connection string:
 
-### 2. Get the Connection String
+   ```bash
+   cp .env.example .env
+   ```
 
-1. Open your Cosmos DB account in the portal
-2. In the left menu go to **Settings → Keys**
-3. Copy the **PRIMARY CONNECTION STRING** — it looks like:
+4. Generate a Flask secret key and put it in .env:
 
-```
-AccountEndpoint=https://<your-account>.documents.azure.com:443/;AccountKey=<your-key>;
-```
+   ```bash
+   python -c "import secrets; print(secrets.token_urlsafe(32))"
+   ```
 
-### 3. Configure the App
+5. Start the local development server:
 
-Create a `.env` file in the project root:
+   ```bash
+   python app.py
+   ```
 
-```env
-DB_URL="AccountEndpoint=https://<your-account>.documents.azure.com:443/;AccountKey=<your-key>;"
-```
+The application is available at http://127.0.0.1:5000.
 
-> The database (`cloudDB`) and container (`users`) are created automatically on first run if they don't already exist.
+## Cosmos DB configuration
 
----
+The application supports these authentication modes, in priority order:
 
-## Running the App
+| Configuration | Intended use | Authentication |
+|---|---|---|
+| DB_URL | Local development | Cosmos DB connection string |
+| COSMOS_ENDPOINT + COSMOS_KEY | Explicit-key fallback | Account key |
+| COSMOS_ENDPOINT only | Azure deployment | DefaultAzureCredential / Managed Identity |
 
-```bash
-pip install -r requirements.txt
-python app.py
-```
+For Azure, prefer the endpoint-only configuration and assign the deployed app's managed identity an appropriate Cosmos DB data-plane role. Avoid storing account keys in source code, deployment scripts, or committed configuration.
 
-The app will be available at `http://127.0.0.1:5000`
+The app currently creates the database and container if they do not exist. For a tightly restricted production deployment, provision these resources separately and adjust the application identity to have only the data actions it needs.
 
----
+## Production deployment on an Azure VM
 
-## Deploying on Azure VM
+1. Create an Azure VM and enable a system-assigned or user-assigned managed identity.
+2. Assign that identity the minimum required Cosmos DB data-plane permissions. Do not grant subscription-wide Owner or Contributor access to the application.
+3. Configure the app settings:
 
-1. SSH into your VM
-2. Clone this repo and `cd` into it
-3. Create the `.env` file with your `DB_URL` as shown above
-4. Install dependencies and run:
+   ```bash
+   export APP_ENV=production
+   export COSMOS_ENDPOINT="https://<account>.documents.azure.com:443/"
+   export SECRET_KEY="<a-long-random-secret>"
+   ```
 
-```bash
-pip install -r requirements.txt
-python app.py
-```
+   Store SECRET_KEY in Azure Key Vault and load it through a Key Vault reference or a secure deployment mechanism. Do not put production secrets in a committed .env file.
+
+4. Install dependencies and start Gunicorn:
+
+   ```bash
+   pip install -r requirements.txt
+   gunicorn --workers 2 --bind 127.0.0.1:8000 --access-logfile - --error-logfile - app:app
+   ```
+
+5. Put a reverse proxy such as Nginx in front of Gunicorn and terminate HTTPS there. Configure the VM network security group to allow inbound traffic only on required ports (normally 22 from a trusted admin IP and 443 from users). Do not expose the Gunicorn port publicly.
+
+For Azure App Service, enable Managed Identity, set COSMOS_ENDPOINT and APP_ENV=production in application settings, and use a Key Vault reference for SECRET_KEY. Configure the startup command to run Gunicorn.
+
+## Cloud security baseline
+
+See [CLOUD_SECURITY.md](CLOUD_SECURITY.md) for the deployment security checklist and the responsibility boundaries between application code and Azure configuration.
+
+## Important notes
+
+- .env is ignored by Git. Commit only .env.example with placeholders.
+- If a real secret was ever committed, deleting the file is not enough: rotate/revoke the exposed credential and review repository history.
+- Use HTTPS in production. Secure cookies and HSTS are enabled when APP_ENV=production.
+- CSRF protection is enabled for POST requests; all HTML forms must include the CSRF token.
+- The Flask development server is for local use only. Use Gunicorn in production.
