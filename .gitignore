@@ -1,4 +1,19 @@
-.venv
-keys
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+keys/
 database.db
+
+# Local secrets and environment files
 .env
+.env.*
+!.env.example
+
+# Local tooling
+.DS_Store
+.idea/
+.vscode/
