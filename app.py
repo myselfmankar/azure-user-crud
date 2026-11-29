@@ -72,9 +72,9 @@ def connect_to_cosmos():
 
 try:
     container = connect_to_cosmos()
-except Exception:
-    # Avoid logging raw SDK errors that could contain sensitive configuration.
-    log.exception("Cosmos DB initialization failed; database operations are unavailable.")
+except Exception as exc:
+    # Log the exception type, not its message or request/credential details.
+    log.error("Cosmos DB initialization failed (%s).", type(exc).__name__)
 
 
 @app.after_request
@@ -116,8 +116,8 @@ def home():
                 (item["id"], item.get("name", ""))
                 for item in container.read_all_items()
             ]
-        except Exception:
-            log.exception("Failed to fetch users from Cosmos DB.")
+        except Exception as exc:
+            log.error("Failed to fetch users from Cosmos DB (%s).", type(exc).__name__)
             flash("Could not load users from the database.", "error")
     return render_template("index.html", users=users)
 
@@ -133,8 +133,8 @@ def save():
     try:
         container.upsert_item({"id": str(uuid.uuid4()), "name": name})
         log.info("A user record was created.")
-    except Exception:
-        log.exception("Failed to create user record.")
+    except Exception as exc:
+        log.error("Failed to create user record (%s).", type(exc).__name__)
         flash("Failed to add user.", "error")
     return redirect(url_for("home"))
 
@@ -154,8 +154,8 @@ def update(id):
         log.info("A user record was updated.")
     except exceptions.CosmosResourceNotFoundError:
         flash("User not found.", "error")
-    except Exception:
-        log.exception("Failed to update user record.")
+    except Exception as exc:
+        log.error("Failed to update user record (%s).", type(exc).__name__)
         flash("Failed to update user.", "error")
     return redirect(url_for("home"))
 
@@ -170,8 +170,8 @@ def delete(id):
         log.info("A user record was deleted.")
     except exceptions.CosmosResourceNotFoundError:
         flash("User not found.", "error")
-    except Exception:
-        log.exception("Failed to delete user record.")
+    except Exception as exc:
+        log.error("Failed to delete user record (%s).", type(exc).__name__)
         flash("Failed to delete user.", "error")
     return redirect(url_for("home"))
 
