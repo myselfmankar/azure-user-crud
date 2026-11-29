@@ -55,7 +55,7 @@ The application supports these authentication modes, in priority order:
 
 For Azure, prefer the endpoint-only configuration and assign the deployed app's managed identity an appropriate Cosmos DB data-plane role. Avoid storing account keys in source code, deployment scripts, or committed configuration.
 
-The app currently creates the database and container if they do not exist. For a tightly restricted production deployment, provision these resources separately and adjust the application identity to have only the data actions it needs.
+Locally, the app creates the database and container if they do not exist. In production, resource provisioning is disabled by default: create the database and container before deployment, then grant the runtime identity only the required data-plane permissions. Set COSMOS_PROVISION_RESOURCES=true only for a deliberate provisioning workflow whose identity has the additional permissions.
 
 ## Production deployment on an Azure VM
 
